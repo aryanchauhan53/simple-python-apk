@@ -60,19 +60,17 @@ jobs:
           ls -la "$SDK_ROOT" || true
           ls -la "$SDK_ROOT/build-tools" || true
 
-      - name: Pre-install sdkmanager for Buildozer
+      - name: Fix sdkmanager for Buildozer
         run: |
           SDK_ROOT=$HOME/.buildozer/android/platform/android-sdk
           mkdir -p "$SDK_ROOT/tools/bin"
-          # Find the sdkmanager from the system Android SDK
+          # Find the system's sdkmanager and copy it (don't symlink!)
           SDKMANAGER_PATH=$(ls $ANDROID_HOME/cmdline-tools/*/bin/sdkmanager 2>/dev/null | head -n1)
           if [ -z "$SDKMANAGER_PATH" ]; then
             SDKMANAGER_PATH=$ANDROID_HOME/tools/bin/sdkmanager
           fi
-          # Create a symlink that Buildozer can find
-          ln -sf "$SDKMANAGER_PATH" "$SDK_ROOT/tools/bin/sdkmanager"
+          cp "$SDKMANAGER_PATH" "$SDK_ROOT/tools/bin/sdkmanager"
           chmod +x "$SDK_ROOT/tools/bin/sdkmanager"
-          # Verify it's executable
           "$SDK_ROOT/tools/bin/sdkmanager" --version || true
 
       - name: Build APK with Buildozer
