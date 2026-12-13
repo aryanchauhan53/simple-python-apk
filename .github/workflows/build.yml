@@ -11,16 +11,16 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Set up Python 3.14
+      - name: Set up Python 3.12
         uses: actions/setup-python@v5
         with:
-          python-version: '3.14'
+          python-version: '3.12'
 
       - name: Install system dependencies
         run: |
           sudo apt-get update
           sudo apt-get install -y \
-            git zip unzip openjdk-17-jdk python3.14-venv python3-pip \
+            git zip unzip openjdk-17-jdk python3-pip \
             autoconf libtool pkg-config zlib1g-dev \
             libncurses5-dev libncursesw5-dev libtinfo6 cmake \
             libffi-dev libssl-dev automake autopoint gettext build-essential
@@ -30,16 +30,10 @@ jobs:
           echo "JAVA_HOME=$JAVA_HOME_17_X64" >> $GITHUB_ENV
           echo "$JAVA_HOME_17_X64/bin" >> $GITHUB_PATH
 
-      - name: Install Rust
-        run: |
-          curl https://sh.rustup.rs -sSf | sh -s -- -y
-          echo "$HOME/.cargo/bin" >> $GITHUB_PATH
-
-      - name: Install Buildozer and Cython (latest master)
+      - name: Install Buildozer and Cython (stable)
         run: |
           pip install --upgrade pip
-          pip install git+https://github.com/kivy/buildozer
-          pip install legacy-cgi setuptools cython==0.29.34
+          pip install buildozer cython==0.29.34
 
       - name: Clean any stale Buildozer cache
         run: rm -rf ~/.buildozer
