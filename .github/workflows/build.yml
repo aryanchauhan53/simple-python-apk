@@ -38,40 +38,24 @@ jobs:
       - name: Clean any stale Buildozer cache
         run: rm -rf ~/.buildozer
 
-      - name: Pre-install stable build-tools into Buildozer's SDK dir
+      - name: Set up Android SDK (Pre-install tools & accept licenses)
         run: |
-          SDK_ROOT=$HOME/.buildozer/android/platform/android-sdk
-          mkdir -p "$SDK_ROOT"
-          # GitHub runner has cmdline-tools under $ANDROID_HOME
-          SDKMANAGER=$(ls $ANDROID_HOME/cmdline-tools/*/bin/sdkmanager 2>/dev/null | head -n1)
-          if [ -z "$SDKMANAGER" ]; then
-            SDKMANAGER=$ANDROID_HOME/tools/bin/sdkmanager
+          # The system SDK is at $ANDROID_HOME (e.g., /usr/local/lib/android/sdk)
+          # We use the sdkmanager from the command-line tools to install everything.
+          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -f "$SDKMANAGER" ]; then
+            # Fallback for older runner images
+            SDKMANAGER="$ANDROID_HOME/tools/bin/sdkmanager"
           fi
           echo "Using sdkmanager: $SDKMANAGER"
-          # Install stable build-tools 35.0.0 into the system SDK
-          yes | "$SDKMANAGER" --sdk_root=$ANDROID_HOME "build-tools;35.0.0" || true
-          yes | "$SDKMANAGER" --sdk_root=$ANDROID_HOME "platform-tools" || true
-          # Accept licenses
-          yes | "$SDKMANAGER" --sdk_root=$ANDROID_HOME --licenses || true
-          # Mirror the installed build-tools into Buildozer's SDK dir
-          cp -r $ANDROID_HOME/build-tools "$SDK_ROOT/" 2>/dev/null || true
-          cp -r $ANDROID_HOME/platform-tools "$SDK_ROOT/" 2>/dev/null || true
-          cp -r $ANDROID_HOME/licenses "$SDK_ROOT/" 2>/dev/null || true
-          ls -la "$SDK_ROOT" || true
-          ls -la "$SDK_ROOT/build-tools" || true
 
-      - name: Fix sdkmanager for Buildozer
-        run: |
-          SDK_ROOT=$HOME/.buildozer/android/platform/android-sdk
-          mkdir -p "$SDK_ROOT/tools/bin"
-          # Find the system's sdkmanager and copy it (don't symlink!)
-          SDKMANAGER_PATH=$(ls $ANDROID_HOME/cmdline-tools/*/bin/sdkmanager 2>/dev/null | head -n1)
-          if [ -z "$SDKMANAGER_PATH" ]; then
-            SDKMANAGER_PATH=$ANDROID_HOME/tools/bin/sdkmanager
-          fi
-          cp "$SDKMANAGER_PATH" "$SDK_ROOT/tools/bin/sdkmanager"
-          chmod +x "$SDK_ROOT/tools/bin/sdkmanager"
-          "$SDK_ROOT/tools/bin/sdkmanager" --version || true
+          # Install the specific build-tools and platform-tools we need
+          yes | "$SDKMANAGER" --sdk_root=$ANDROID_HOME "build-tools;35.0.0" "platform-tools"
+
+          # Accept all licenses
+          yes | "$SDKMANAGER" --sdk_root=$ANDROID_HOME --licenses
+
+          echo "Android SDK setup complete."
 
       - name: Build APK with Buildozer
         run: |
