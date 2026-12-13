@@ -14,7 +14,14 @@ jobs:
             --volume "$PWD":/home/user/hostcwd \
             --workdir /home/user/hostcwd \
             kivy/buildozer:latest \
-            android debug
+            bash -c "
+              set -e
+              # Upgrade Buildozer inside the container to respect skip_update
+              pip install --upgrade buildozer
+              buildozer --version
+              # Run the build
+              buildozer android debug
+            "
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
