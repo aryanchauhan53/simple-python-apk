@@ -40,22 +40,24 @@ jobs:
 
       - name: Set up Android SDK (Pre-install tools & accept licenses)
         run: |
-          # The system SDK is at $ANDROID_HOME (e.g., /usr/local/lib/android/sdk)
-          # We use the sdkmanager from the command-line tools to install everything.
           SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
           if [ ! -f "$SDKMANAGER" ]; then
-            # Fallback for older runner images
             SDKMANAGER="$ANDROID_HOME/tools/bin/sdkmanager"
           fi
           echo "Using sdkmanager: $SDKMANAGER"
 
-          # Install the specific build-tools and platform-tools we need
           yes | "$SDKMANAGER" --sdk_root=$ANDROID_HOME "build-tools;35.0.0" "platform-tools"
-
-          # Accept all licenses
           yes | "$SDKMANAGER" --sdk_root=$ANDROID_HOME --licenses
 
           echo "Android SDK setup complete."
+
+      - name: Bridge sdkmanager path for Buildozer
+        run: |
+          sudo mkdir -p $ANDROID_HOME/tools/bin
+          SDKMANAGER=$(ls $ANDROID_HOME/cmdline-tools/*/bin/sdkmanager | head -n1)
+          sudo ln -sf "$SDKMANAGER" $ANDROID_HOME/tools/bin/sdkmanager
+          sudo chmod +x "$SDKMANAGER"
+          $ANDROID_HOME/tools/bin/sdkmanager --version
 
       - name: Build APK with Buildozer
         run: |
